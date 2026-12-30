@@ -288,6 +288,37 @@ def batch(file):
     out = DATA_DIR / "categorised_customers.csv"; df.to_csv(out, index=False)
     return f"Categorised {len(df)} customers.", df, px.histogram(df, x="Segment", title="Batch segment distribution"), str(out), reg
 
+def batch_auto_trial():
+    """Run a small, repeatable sample without adding demo rows to the saved customer register."""
+    import joblib
+    if not MODEL_FILE.exists():
+        raise gr.Error("The model is not ready yet. Please train or restore a model first.")
+    sample = pd.DataFrame([
+        {"CustomerID":"DEMO-001","Name":"Ava","Age":22,"Annual_Income_k":18,"Spending_Score":82},
+        {"CustomerID":"DEMO-002","Name":"Noah","Age":35,"Annual_Income_k":42,"Spending_Score":48},
+        {"CustomerID":"DEMO-003","Name":"Mia","Age":48,"Annual_Income_k":92,"Spending_Score":16},
+        {"CustomerID":"DEMO-004","Name":"Leo","Age":29,"Annual_Income_k":78,"Spending_Score":88},
+        {"CustomerID":"DEMO-005","Name":"Ivy","Age":41,"Annual_Income_k":25,"Spending_Score":28},
+        {"CustomerID":"DEMO-006","Name":"Ethan","Age":31,"Annual_Income_k":56,"Spending_Score":55},
+        {"CustomerID":"DEMO-007","Name":"Zoe","Age":26,"Annual_Income_k":105,"Spending_Score":91},
+        {"CustomerID":"DEMO-008","Name":"Arun","Age":57,"Annual_Income_k":38,"Spending_Score":22},
+        {"CustomerID":"DEMO-009","Name":"Maya","Age":19,"Annual_Income_k":65,"Spending_Score":74},
+        {"CustomerID":"DEMO-010","Name":"Kai","Age":44,"Annual_Income_k":73,"Spending_Score":39},
+    ])
+    bundle = joblib.load(MODEL_FILE)
+    sample["Cluster"] = bundle["model"].predict(sample[FEATURES])
+    segments, suggestions = [], []
+    for _, row in sample.iterrows():
+        segment, suggestion = offer(row, (bundle["income_mean"], bundle["spending_mean"]))
+        segments.append(segment)
+        suggestions.append(suggestion)
+    sample["Segment"] = segments
+    sample["Suggested_Offer"] = suggestions
+    output = DATA_DIR / "mall_customer_auto_trial.csv"
+    sample.to_csv(output, index=False)
+    chart = px.histogram(sample, x="Segment", title="Sample customers by group", color="Segment")
+    return f"Auto trial complete: {len(sample)} sample customers grouped. These are demo records and were not added to your saved customer register.", sample, chart, str(output), get_register()
+
 def register():
     df = get_register()
     path = DATA_DIR / "customer_register.csv"
@@ -419,13 +450,17 @@ theme=gr.themes.Soft(primary_hue="violet",secondary_hue="slate")) as demo:
             gr.Markdown("## Analyse a customer list")
             gr.Markdown("Upload a CSV file to group many customers at once. Include Age, Annual Income and Spending Score.")
             batchfile=gr.File(label="Choose customer CSV",file_types=[".csv"],type="filepath")
-            batchbtn=gr.Button("Analyse customer list",variant="primary")
-            batchsummary=gr.Textbox(label="Progress")
+            with gr.Row():
+                batchbtn=gr.Button("Analyse customer list",variant="primary")
+                batchauto=gr.Button("✨ Auto trial with sample customers",variant="secondary")
+            gr.Markdown("No CSV yet? Choose **Auto trial** to run 10 example customers instantly. It won't change your saved customer register.")
+            batchsummary=gr.Textbox(label="Progress",interactive=False)
             batchtable=gr.Dataframe(label="Customer results",interactive=False)
             batchplot=gr.Plot(label="Customer group distribution")
             download=gr.File(label="Download results")
             batchreg=gr.Dataframe(label="Customer register",interactive=False)
             batchbtn.click(batch,[batchfile],[batchsummary,batchtable,batchplot,download,batchreg])
+            batchauto.click(batch_auto_trial,outputs=[batchsummary,batchtable,batchplot,download,batchreg])
         with gr.Tab("Train model",id="train"):
             gr.Markdown("## Update the AI model")
             gr.Markdown("Administrator area. Upload historical customer data and enter the admin password.")
