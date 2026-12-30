@@ -380,6 +380,13 @@ footer{display:none!important}
 .gradio-container input,.gradio-container textarea,.gradio-container select{border-radius:12px!important}
 .gradio-container button.primary{background:linear-gradient(110deg,#8250e8,#5b4bc2)!important;border:0!important;box-shadow:0 8px 22px rgba(112,74,210,.2)!important}
 .result-card{padding:22px;border:1px solid rgba(167,139,250,.55);border-radius:20px;background:linear-gradient(135deg,rgba(91,48,190,.24),rgba(23,28,55,.95));box-shadow:0 12px 28px rgba(0,0,0,.12)}
+#try-model-tab .block,#try-model-tab .form,#try-model-tab .gr-box,#try-model-tab .gr-panel,#try-model-tab .gr-group{background:rgba(250,247,255,.96)!important;border:0!important;border-radius:18px!important;box-shadow:0 10px 28px rgba(38,25,70,.07)!important;color:#493b61!important}
+#try-model-tab label span,#try-model-tab .prose,#try-model-tab p,#try-model-tab h2,#try-model-tab h3{color:#55466c!important}
+#try-model-tab input{background:#fff!important;color:#493b61!important;border:1px solid #e9e0f5!important;border-radius:13px!important}
+#try-model-tab button.primary{background:linear-gradient(100deg,#a78bfa,#8b72d8)!important;border:0!important;border-radius:14px!important;box-shadow:0 8px 18px rgba(139,114,216,.2)!important}
+#try-model-tab .result-card{background:linear-gradient(135deg,#f4efff,#fff 75%)!important;border:1px solid #e9def9!important;color:#493b61!important}
+#try-model-tab .result-card h2{color:#7355b3!important}
+#try-model-tab .offer-box{background:#f3edff!important;border:0!important;color:#55436f!important}
 .result-card h2{margin:9px 0;color:#e0d4ff}.result-eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:#c4b5fd}
 .offer-box{margin-top:15px;padding:15px;border-radius:14px;background:rgba(139,92,246,.15);line-height:1.7;border:1px solid rgba(196,181,253,.15)}
 /* Charts sit inside soft, rounded surfaces instead of harsh white rectangles. */
@@ -403,6 +410,15 @@ footer{display:none!important}
  .gradio-container label,.gradio-container .prose,.gradio-container p,.gradio-container h1,.gradio-container h2,.gradio-container h3{color:#302a42!important}
  .gradio-container input,.gradio-container textarea,.gradio-container select{background:#fff!important;color:#302a42!important;border-color:#ddd4eb!important}
  .result-card{background:linear-gradient(135deg,#f4edff,#fff)!important;border-color:#d9c9f5!important;color:#302a42!important;box-shadow:0 8px 22px rgba(90,65,130,.08)}
+ /* Trial form: soft lavender surfaces, no dark panels or heavy outlines. */
+ #try-model-tab .block,#try-model-tab .form,#try-model-tab .gr-box,#try-model-tab .gr-panel,#try-model-tab .gr-group{background:rgba(255,255,255,.78)!important;border:0!important;box-shadow:0 8px 24px rgba(111,83,160,.07)!important}
+ #try-model-tab input,#try-model-tab textarea{background:#fff!important;color:#44365f!important;border:1px solid #e8def7!important;border-radius:14px!important;box-shadow:inset 0 1px 2px rgba(80,55,120,.03)!important}
+ #try-model-tab label span{color:#695785!important}
+ #try-model-tab .wrap{border:0!important}
+ #try-model-tab button.primary{background:linear-gradient(100deg,#a78bfa,#8b72d8)!important;border:0!important;border-radius:14px!important;box-shadow:0 8px 18px rgba(139,114,216,.2)!important}
+ #try-model-tab .result-card{background:linear-gradient(135deg,#f4efff,#fff 75%)!important;border:1px solid #e9def9!important;color:#493b61!important}
+ #try-model-tab .result-card h2{color:#7355b3!important}
+ #try-model-tab .offer-box{background:#f3edff!important;border:0!important;color:#55436f!important}
  .result-card h2{color:#6545aa!important}.result-eyebrow{color:#8059c7!important}.offer-box{background:#eee6fb!important;border-color:#e0d3f4!important;color:#43345f!important}
  .gradio-container button.primary{color:#fff!important}
 }
@@ -428,11 +444,12 @@ theme=gr.themes.Soft(primary_hue="violet",secondary_hue="slate")) as demo:
             with gr.Row():
                 with gr.Column(scale=5):
                     gr.Markdown("### Customer details")
-                    name=gr.Textbox(label="Customer name (optional)",placeholder="Example: Alex")
-                    age=gr.Number(label="Age",value=28,minimum=1,maximum=110,precision=0,info="Age in years.")
-                    income=gr.Number(label="Annual income (thousands)",value=60,minimum=0,info="Example: 60 means 60 thousand, using the training data's units.")
-                    spending=gr.Slider(label="Spending score",value=65,minimum=1,maximum=100,step=1,info="A score from 1 to 100. Higher means a stronger spending pattern.")
-                    cid=gr.Textbox(label="Customer ID (optional)",placeholder="Leave blank for a demo")
+                    gr.Markdown("Just three quick details. No name or ID needed.")
+                    age=gr.Number(label="Age",value=28,minimum=1,maximum=110,precision=0,info="Customer age in years.")
+                    income=gr.Number(label="Annual income",value=60,minimum=0,info="Enter the income in thousands, matching your training data.")
+                    spending=gr.Slider(label="Spending score",value=65,minimum=1,maximum=100,step=1,info="Choose a score from 1 to 100.")
+                    name=gr.State("")
+                    cid=gr.State("")
                     one=gr.Button("Find customer group",variant="primary",size="lg")
                 with gr.Column(scale=5):
                     gr.Markdown("### Your result")
