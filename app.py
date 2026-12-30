@@ -190,16 +190,27 @@ def overview():
     trained_at = metadata.get("trained_at", "Not recorded")
     version = metadata.get("version", "Local / legacy model")
     kpi = f"""
-    <div style='display:flex;gap:14px;flex-wrap:wrap'>
-      <div><b>Customers</b><h2>{len(df):,}</h2></div>
-      <div><b>Segments</b><h2>{df.Cluster.nunique()}</h2></div>
-      <div><b>Avg. spend score</b><h2>{df.Spending_Score.mean():.1f}</h2></div>
-      <div><b>Silhouette score</b><h2>{metric(silhouette)}</h2><small>Higher is better</small></div>
-      <div><b>Davies-Bouldin</b><h2>{metric(db_index)}</h2><small>Lower is better</small></div>
-      <div><b>Inertia</b><h2>{metric(inertia, 1)}</h2><small>Within-cluster SSE</small></div>
+    <style>
+      .mci-overview-grid{{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin:12px 0 16px}}
+      .mci-stat{{position:relative;overflow:hidden;padding:18px 18px 16px;border:1px solid rgba(196,181,253,.18);border-radius:18px;background:linear-gradient(145deg,rgba(31,29,65,.88),rgba(17,25,49,.9));box-shadow:0 12px 28px rgba(0,0,0,.12)}}
+      .mci-stat:after{{content:"";position:absolute;width:90px;height:90px;right:-42px;top:-42px;border-radius:50%;background:rgba(167,139,250,.12)}}
+      .mci-stat-label{{font-size:12px;font-weight:650;color:#c7c3dc;letter-spacing:.02em}}
+      .mci-stat-value{{font-size:clamp(23px,2.1vw,32px);font-weight:850;color:#fff;margin-top:10px;line-height:1.1}}
+      .mci-stat-hint{{font-size:11px;color:#aaa4c6;margin-top:8px}}
+      .mci-model-meta{{padding:12px 15px;border-radius:12px;background:rgba(139,92,246,.09);border:1px solid rgba(196,181,253,.12);font-size:12px;color:#c9c4dc;margin:8px 0}}
+      @media(max-width:1050px){{.mci-overview-grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
+      @media(max-width:650px){{.mci-overview-grid{{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}.mci-stat{{padding:14px;border-radius:15px}}.mci-stat-value{{font-size:24px}}}}
+    </style>
+    <div class="mci-overview-grid">
+      <div class="mci-stat"><div class="mci-stat-label">Total customers</div><div class="mci-stat-value">{len(df):,}</div><div class="mci-stat-hint">Records in training data</div></div>
+      <div class="mci-stat"><div class="mci-stat-label">Customer segments</div><div class="mci-stat-value">{df.Cluster.nunique()}</div><div class="mci-stat-hint">Groups found by the model</div></div>
+      <div class="mci-stat"><div class="mci-stat-label">Average spend score</div><div class="mci-stat-value">{df.Spending_Score.mean():.1f}</div><div class="mci-stat-hint">Across all customers</div></div>
+      <div class="mci-stat"><div class="mci-stat-label">Silhouette score</div><div class="mci-stat-value">{metric(silhouette)}</div><div class="mci-stat-hint">Higher is better</div></div>
+      <div class="mci-stat"><div class="mci-stat-label">Davies-Bouldin</div><div class="mci-stat-value">{metric(db_index)}</div><div class="mci-stat-hint">Lower is better</div></div>
+      <div class="mci-stat"><div class="mci-stat-label">Inertia</div><div class="mci-stat-value">{metric(inertia, 1)}</div><div class="mci-stat-hint">Within-group variation</div></div>
     </div>
-    <p style='opacity:.7;font-size:12px'>Model version: {version} · Trained: {trained_at} · K={df.Cluster.nunique()}</p>
-    <p style='opacity:.7;font-size:12px'>These are clustering quality metrics, not supervised prediction accuracy.</p>
+    <div class="mci-model-meta">Model version: {version} &nbsp;·&nbsp; Last trained: {trained_at} &nbsp;·&nbsp; Number of groups: {df.Cluster.nunique()}</div>
+    <p style='opacity:.72;font-size:12px'>Silhouette and Davies-Bouldin measure clustering quality. They are not prediction accuracy scores.</p>
     """
     density = px.density_heatmap(df, x="Annual_Income_k", y="Spending_Score", nbinsx=18, nbinsy=18, title="Customer density")
     scatter = px.scatter(df, x="Annual_Income_k", y="Spending_Score", color=df.Cluster.astype(str), hover_data=["Age"], title="Customer clusters")
@@ -411,18 +422,6 @@ with gr.Blocks(title="Mall Customer Intelligence | Customer insights", head=FAVI
 theme=gr.themes.Soft(primary_hue="violet",secondary_hue="slate")) as demo:
     gr.HTML(BRAND_HEAD)
     with gr.Tabs():
-        with gr.Tab("Overview",id="overview"):
-            kpi=gr.HTML()
-            with gr.Row():
-                density=gr.Plot(label="Customer activity")
-                cluster=gr.Plot(label="Customer groups")
-            with gr.Row():
-                ageheat=gr.Plot(label="Age and spending")
-                corr=gr.Plot(label="Feature relationships")
-            profile=gr.Dataframe(label="Customer group summary",interactive=False)
-            refresh=gr.Button("Refresh dashboard",variant="primary")
-            refresh.click(overview,outputs=[kpi,density,cluster,ageheat,corr,profile])
-            demo.load(overview,outputs=[kpi,density,cluster,ageheat,corr,profile])
         with gr.Tab("Try the model",id="try-model"):
             gr.Markdown("## Try it with a sample customer")
             gr.Markdown("Enter a few details to see which customer group they may belong to and get a simple offer idea. You can use sample details.")
@@ -441,11 +440,18 @@ theme=gr.themes.Soft(primary_hue="violet",secondary_hue="slate")) as demo:
                     gr.Markdown("We use age, annual income and spending score to find the closest customer group. No technical knowledge needed.")
             regtable=gr.Dataframe(label="Recently tested customers",interactive=False,wrap=True)
             one.click(categorise,[age,income,spending,name,cid],[result,regtable])
-        with gr.Tab("Customer analysis",id="analysis"):
-            gr.Markdown("## Explore customer patterns")
-            profile_analysis=gr.Dataframe(label="Customer group profile",interactive=False)
-            analysis_refresh=gr.Button("Load customer analysis",variant="primary")
-            analysis_refresh.click(overview,outputs=[kpi,density,cluster,ageheat,corr,profile_analysis])
+        with gr.Tab("Overview",id="overview"):
+            kpi=gr.HTML()
+            with gr.Row():
+                density=gr.Plot(label="Customer activity")
+                cluster=gr.Plot(label="Customer groups")
+            with gr.Row():
+                ageheat=gr.Plot(label="Age and spending")
+                corr=gr.Plot(label="Feature relationships")
+            profile=gr.Dataframe(label="Customer group summary",interactive=False)
+            refresh=gr.Button("Refresh dashboard",variant="primary")
+            refresh.click(overview,outputs=[kpi,density,cluster,ageheat,corr,profile])
+            demo.load(overview,outputs=[kpi,density,cluster,ageheat,corr,profile])
         with gr.Tab("Batch categorisation",id="batch"):
             gr.Markdown("## Analyse a customer list")
             gr.Markdown("Upload a CSV file to group many customers at once. Include Age, Annual Income and Spending Score.")
