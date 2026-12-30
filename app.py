@@ -437,7 +437,36 @@ FAVICON_HEAD = """
 with gr.Blocks(title="Mall Customer Intelligence | Customer insights", head=FAVICON_HEAD, css=APP_CSS,
 theme=gr.themes.Soft(primary_hue="violet",secondary_hue="slate")) as demo:
     gr.HTML(BRAND_HEAD)
+    # Floating call-to-action stays visible while browsing the dashboard.
+    gr.HTML("""
+    <style>
+      .mci-float-try{position:fixed;right:24px;top:50%;transform:translateY(-50%);z-index:9999}
+      .mci-float-try button{position:relative;isolation:isolate;border:0;border-radius:999px;padding:14px 19px;background:linear-gradient(135deg,#9b7bea,#7658c9);color:#fff;font-weight:750;font-size:14px;letter-spacing:.01em;box-shadow:0 9px 26px rgba(112,82,190,.28);cursor:pointer;animation:mci-float 3s ease-in-out infinite}
+      .mci-float-try button:before,.mci-float-try button:after{content:"";position:absolute;inset:-8px;border:1.5px solid rgba(167,139,250,.65);border-radius:999px;z-index:-1;animation:mci-ripple 2.4s ease-out infinite}
+      .mci-float-try button:after{animation-delay:1.2s}
+      .mci-float-try button:hover{filter:brightness(1.08);transform:scale(1.04)}
+      @keyframes mci-ripple{0%{transform:scale(.88);opacity:.8}100%{transform:scale(1.48);opacity:0}}
+      @keyframes mci-float{0%,100%{translate:0 0}50%{translate:0 -5px}}
+      @media(max-width:760px){.mci-float-try{right:12px;top:auto;bottom:18px;transform:none}.mci-float-try button{padding:12px 15px;font-size:12px}}
+      @media(prefers-reduced-motion:reduce){.mci-float-try button,.mci-float-try button:before,.mci-float-try button:after{animation:none}}
+    </style>
+    <div class="mci-float-try">
+      <button type="button" aria-label="Try the customer segmentation model" onclick="const b=[...document.querySelectorAll('.tab-nav button')].find(x=>x.textContent.trim().toLowerCase()==='try the model');if(b)b.click();">✦ Try the model</button>
+    </div>
+    """)
     with gr.Tabs():
+        with gr.Tab("Overview",id="overview"):
+            kpi=gr.HTML()
+            with gr.Row():
+                density=gr.Plot(label="Customer activity")
+                cluster=gr.Plot(label="Customer groups")
+            with gr.Row():
+                ageheat=gr.Plot(label="Age and spending")
+                corr=gr.Plot(label="Feature relationships")
+            profile=gr.Dataframe(label="Customer group summary",interactive=False)
+            refresh=gr.Button("Refresh dashboard",variant="primary")
+            refresh.click(overview,outputs=[kpi,density,cluster,ageheat,corr,profile])
+            demo.load(overview,outputs=[kpi,density,cluster,ageheat,corr,profile])
         with gr.Tab("Try the model",id="try-model"):
             gr.Markdown("## Try it with a sample customer")
             gr.Markdown("Enter a few details to see which customer group they may belong to and get a simple offer idea. You can use sample details.")
@@ -457,18 +486,6 @@ theme=gr.themes.Soft(primary_hue="violet",secondary_hue="slate")) as demo:
                     gr.Markdown("We use age, annual income and spending score to find the closest customer group. No technical knowledge needed.")
             regtable=gr.Dataframe(label="Recently tested customers",interactive=False,wrap=True)
             one.click(categorise,[age,income,spending,name,cid],[result,regtable])
-        with gr.Tab("Overview",id="overview"):
-            kpi=gr.HTML()
-            with gr.Row():
-                density=gr.Plot(label="Customer activity")
-                cluster=gr.Plot(label="Customer groups")
-            with gr.Row():
-                ageheat=gr.Plot(label="Age and spending")
-                corr=gr.Plot(label="Feature relationships")
-            profile=gr.Dataframe(label="Customer group summary",interactive=False)
-            refresh=gr.Button("Refresh dashboard",variant="primary")
-            refresh.click(overview,outputs=[kpi,density,cluster,ageheat,corr,profile])
-            demo.load(overview,outputs=[kpi,density,cluster,ageheat,corr,profile])
         with gr.Tab("Batch categorisation",id="batch"):
             gr.Markdown("## Analyse a customer list")
             gr.Markdown("Upload a CSV file to group many customers at once. Include Age, Annual Income and Spending Score.")
