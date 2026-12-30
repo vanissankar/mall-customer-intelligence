@@ -440,7 +440,7 @@ theme=gr.themes.Soft(primary_hue="violet",secondary_hue="slate")) as demo:
     # Floating call-to-action stays visible while browsing the dashboard.
     gr.HTML("""
     <style>
-      .mci-float-try{position:fixed;right:24px;top:50%;transform:translateY(-50%);z-index:9999}
+      .mci-float-try{position:fixed;right:28px;top:22px;transform:none;z-index:9999}
       .mci-float-try button{position:relative;isolation:isolate;border:0;border-radius:999px;padding:14px 19px;background:linear-gradient(135deg,#9b7bea,#7658c9);color:#fff;font-weight:750;font-size:14px;letter-spacing:.01em;box-shadow:0 9px 26px rgba(112,82,190,.28);cursor:pointer;animation:mci-float 3s ease-in-out infinite}
       .mci-float-try button:before,.mci-float-try button:after{content:"";position:absolute;inset:-8px;border:1.5px solid rgba(167,139,250,.65);border-radius:999px;z-index:-1;animation:mci-ripple 2.4s ease-out infinite}
       .mci-float-try button:after{animation-delay:1.2s}
