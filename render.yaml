@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: mall-customer-intelligence
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: MALL_APP_DATA_DIR
+        value: /tmp/mall_customer_intelligence_data
