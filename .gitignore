@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
+mall_customer_intelligence_data/
+*.joblib
+*.csv
