@@ -320,6 +320,8 @@ APP_CSS = """
 :root{color-scheme:dark}
 html,body{min-height:100%;background:#090b19!important}
 body{background-image:radial-gradient(ellipse at 12% 8%,rgba(119,72,205,.22),transparent 34%),radial-gradient(ellipse at 88% 18%,rgba(42,111,151,.16),transparent 32%),linear-gradient(145deg,#090b19,#111329 58%,#0b1322)!important;background-attachment:fixed!important}
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(8,10,28,.86),rgba(9,11,29,.78) 52%,rgba(9,11,29,.58)),url("https://raw.githubusercontent.com/vanissankar/mall-customer-intelligence/main/assets/mall-dashboard-background.svg") center/cover no-repeat;opacity:.82}
+.gradio-container{position:relative;z-index:1}
 .gradio-container{width:100%!important;max-width:none!important;margin:0!important;padding:24px clamp(16px,3vw,48px) 48px!important;background:transparent!important;color:#f8fafc!important}
 footer{display:none!important}
 .tabs,.tabitem{background:transparent!important}
@@ -347,6 +349,7 @@ footer{display:none!important}
  :root{color-scheme:light}
  html,body{background:#f7f4fb!important}
  body{background-image:radial-gradient(ellipse at 10% 0%,rgba(196,181,253,.32),transparent 38%),radial-gradient(ellipse at 95% 18%,rgba(186,230,253,.3),transparent 35%),linear-gradient(160deg,#fbf8ff,#f4f7fb 65%,#fff8f0)!important;background-attachment:fixed!important}
+ body:before{background:linear-gradient(90deg,rgba(250,248,255,.91),rgba(250,248,255,.86)),url("https://raw.githubusercontent.com/vanissankar/mall-customer-intelligence/main/assets/mall-dashboard-background.svg") center/cover no-repeat;opacity:.38}
  .gradio-container{padding:12px 12px 30px!important;color:#24213a!important}
  .mci-hero{padding:17px 15px;gap:12px;border-radius:19px;background:linear-gradient(120deg,#fff 0%,#f1eaff 58%,#eaf6fb 100%);border-color:#e5dcf7;box-shadow:0 8px 25px rgba(75,55,115,.09);color:#28213e}
  .mci-logo{width:54px;height:54px}.mci-title{font-size:clamp(21px,6vw,29px);color:#29213f}.mci-title span{color:#7650c8}.mci-sub{font-size:12px;color:#625a78}
