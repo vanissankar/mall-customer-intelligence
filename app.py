@@ -295,8 +295,30 @@ def register():
         return df, None
     return df, str(path)
 
-with gr.Blocks(theme=gr.themes.Soft(primary_hue="violet", secondary_hue="slate")) as demo:
-    gr.Markdown("# Mall Customer Intelligence\n### Customer segmentation and offer recommendations")
+BRAND_HEAD = """
+<div style="display:flex;align-items:center;gap:18px;padding:20px 22px;margin:4px 0 20px;border:1px solid rgba(139,92,246,.28);border-radius:18px;background:linear-gradient(120deg,#10152b 0%,#17143a 55%,#101d36 100%);color:#f8fafc;box-shadow:0 12px 34px rgba(30,27,75,.18)">
+  <div style="flex:0 0 74px;width:74px;height:74px">
+    <svg viewBox="0 0 100 100" role="img" aria-label="Mall Customer Intelligence abstract M analytics logo" style="width:100%;height:100%">
+      <defs><linearGradient id="mciGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c4b5fd"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
+      <path d="M12 72 L28 25 Q31 17 38 25 L51 48 L65 20 Q70 11 76 23 L91 72 L75 72 L67 45 L54 67 Q51 73 47 67 L34 45 L27 72Z" fill="url(#mciGrad)"/>
+      <rect x="37" y="57" width="6" height="13" rx="2" fill="#fff"/><rect x="48" y="49" width="6" height="21" rx="2" fill="#fff"/><rect x="59" y="40" width="6" height="30" rx="2" fill="#fff"/>
+      <path d="M17 79 Q51 92 84 70" fill="none" stroke="#a5b4fc" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div style="min-width:0">
+    <div style="font-size:clamp(23px,3vw,34px);font-weight:850;line-height:1.08;letter-spacing:-.03em">Mall Customer <span style="color:#c4b5fd">Intelligence</span></div>
+    <div style="margin-top:8px;font-size:12px;font-weight:700;letter-spacing:.13em;color:#cbd5e1;text-transform:uppercase">AI-powered customer segmentation</div>
+    <div style="margin-top:5px;font-size:13px;color:#a5b4fc">Understand customers. Discover segments. Personalise offers.</div>
+  </div>
+</div>
+"""
+FAVICON_HEAD = """
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2310152b'/%3E%3Cpath d='M12 72L28 25Q31 17 38 25L51 48L65 20Q70 11 76 23L91 72H75L67 45L54 67Q51 73 47 67L34 45L27 72Z' fill='%238b5cf6'/%3E%3C/svg%3E">
+"""
+
+with gr.Blocks(title="Mall Customer Intelligence | AI Segmentation", head=FAVICON_HEAD,
+               theme=gr.themes.Soft(primary_hue="violet", secondary_hue="slate")) as demo:
+    gr.HTML(BRAND_HEAD)
     with gr.Tab("Try the model", id="try-model"):
         gr.HTML("""
         <div style="position:sticky;top:8px;z-index:20;margin:4px 0 16px;padding:14px 18px;
