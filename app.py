@@ -316,74 +316,107 @@ FAVICON_HEAD = """
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2310152b'/%3E%3Cpath d='M12 72L28 25Q31 17 38 25L51 48L65 20Q70 11 76 23L91 72H75L67 45L54 67Q51 73 47 67L34 45L27 72Z' fill='%238b5cf6'/%3E%3C/svg%3E">
 """
 
-with gr.Blocks(title="Mall Customer Intelligence | AI Segmentation", head=FAVICON_HEAD,
-               theme=gr.themes.Soft(primary_hue="violet", secondary_hue="slate")) as demo:
+APP_CSS = """
+.gradio-container{max-width:1450px!important;background:#090b1b!important;color:#f8fafc!important}
+body{background:#090b1b!important}footer{display:none!important}
+.tab-nav{gap:8px!important;border:0!important;padding:8px 0 16px!important}
+.tab-nav button{border:1px solid #292747!important;border-radius:12px!important;background:#14172d!important;color:#e2e8f0!important;padding:12px 18px!important}
+.tab-nav button.selected{background:linear-gradient(110deg,#713ce8,#4930ad)!important;color:white!important;border-color:#a78bfa!important}
+.mci-hero{display:flex;align-items:center;gap:18px;padding:22px;border:1px solid #30265d;border-radius:20px;background:linear-gradient(110deg,#10142c,#21164a 60%,#10243b);margin-bottom:14px;color:white}
+.mci-logo{width:72px;height:72px;flex-shrink:0}.mci-title{font-size:clamp(25px,3vw,38px);font-weight:850;line-height:1.08}.mci-title span{color:#c4b5fd}
+.mci-sub{margin-top:8px;color:#cbd5e1;font-size:14px}
+.result-card{padding:20px;border:1px solid #8b5cf6;border-radius:16px;background:linear-gradient(135deg,rgba(91,48,190,.25),#111832)}
+.result-card h2{margin:8px 0;color:#d8c8ff}.result-eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:#a78bfa}
+.offer-box{margin-top:14px;padding:13px;border-radius:12px;background:rgba(139,92,246,.14);line-height:1.65}
+@media(max-width:700px){.mci-hero{padding:14px;gap:10px}.mci-logo{width:52px;height:52px}}
+"""
+BRAND_HEAD = """
+<div class="mci-hero">
+<svg class="mci-logo" viewBox="0 0 100 100" role="img" aria-label="Mall Customer Intelligence logo">
+<defs><linearGradient id="mciGrad2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ddd6fe"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
+<path d="M8 74L25 25Q29 15 38 27L51 49L65 20Q70 10 77 25L94 74H76L67 46L54 69Q51 75 46 68L33 46L25 74Z" fill="url(#mciGrad2)"/>
+<path d="M15 82Q52 94 87 70" fill="none" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/></svg>
+<div><div class="mci-title">Mall Customer <span>Intelligence</span></div><div class="mci-sub">AI-powered customer segmentation and personalised marketing</div></div></div>
+"""
+FAVICON_HEAD = """
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2310152b'/%3E%3Cpath d='M8 74L25 25Q29 15 38 27L51 49L65 20Q70 10 77 25L94 74H76L67 46L54 69Q51 75 46 68L33 46L25 74Z' fill='%238b5cf6'/%3E%3C/svg%3E">
+"""
+with gr.Blocks(title="Mall Customer Intelligence | Customer insights", head=FAVICON_HEAD, css=APP_CSS,
+theme=gr.themes.Soft(primary_hue="violet",secondary_hue="slate")) as demo:
     gr.HTML(BRAND_HEAD)
-    with gr.Tab("Try the model", id="try-model"):
-        gr.HTML("""
-        <div style="position:sticky;top:8px;z-index:20;margin:4px 0 16px;padding:14px 18px;
-                    border:1px solid #8b5cf6;border-left:5px solid #8b5cf6;border-radius:12px;
-                    background:linear-gradient(110deg,rgba(139,92,246,.16),rgba(59,130,246,.08));
-                    box-shadow:0 8px 24px rgba(15,23,42,.10)">
-          <div style="font-size:12px;font-weight:800;letter-spacing:.08em;color:#8b5cf6">QUICK MODEL TRIAL</div>
-          <div style="font-size:17px;font-weight:700;margin-top:3px">New here? Try the model!</div>
-          <div style="font-size:13px;opacity:.82;margin-top:3px">Enter sample customer details below and see which segment the AI assigns.</div>
-        </div>
-        """)
-        with gr.Row():
-            age = gr.Number(label="Age", value=30, minimum=1)
-            income = gr.Number(label="Annual income (k$)", value=60, minimum=0)
-            spending = gr.Number(label="Spending score", value=50, minimum=1, maximum=100)
-        name = gr.Textbox(label="Customer name (optional)")
-        cid = gr.Textbox(label="Customer ID (optional)")
-        one = gr.Button("Categorise", variant="primary")
-        result = gr.Textbox(label="Result", lines=3)
-        regtable = gr.Dataframe(label="Customer insights register", interactive=False)
-        one.click(categorise, [age, income, spending, name, cid], [result, regtable])
-    with gr.Tab("Overview"):
-        kpi = gr.HTML()
-        with gr.Row():
-            density = gr.Plot()
-            cluster = gr.Plot()
-        with gr.Row():
-            ageheat = gr.Plot()
-            corr = gr.Plot()
-        profile = gr.Dataframe(label="Segment profile", interactive=False)
-        refresh = gr.Button("Refresh overview")
-        refresh.click(overview, outputs=[kpi, density, cluster, ageheat, corr, profile])
-        demo.load(overview, outputs=[kpi, density, cluster, ageheat, corr, profile])
-    with gr.Tab("Train model"):
-        files = gr.File(label="Historical customer CSV files", file_count="multiple", file_types=[".csv"], type="filepath")
-        with gr.Row():
-            kmin = gr.Slider(2, 4, value=2, step=1, label="Minimum K")
-            kmax = gr.Slider(3, 12, value=8, step=1, label="Maximum K")
-        admin_password = gr.Textbox(label="Administrator password", type="password")
-        btn = gr.Button("Train / update model", variant="primary")
-        summary = gr.Textbox(label="Training result")
-        metrics = gr.Dataframe(label="K evaluation", interactive=False)
-        trained_profile = gr.Dataframe(label="Cluster profile", interactive=False)
-        with gr.Row():
-            tdensity = gr.Plot(label="Customer density")
-            tcluster = gr.Plot(label="Cluster map")
-        with gr.Row():
-            theat = gr.Plot(label="Age heatmap")
-            tcorr = gr.Plot(label="Feature correlation")
-        btn.click(train, [files, kmin, kmax, admin_password], [summary, metrics, trained_profile, tdensity, tcluster, kpi, theat, tcorr])
-    with gr.Tab("Categorise CSV"):
-        batchfile = gr.File(label="New customers CSV", file_types=[".csv"], type="filepath")
-        batchbtn = gr.Button("Categorise batch", variant="primary")
-        batchsummary = gr.Textbox()
-        batchtable = gr.Dataframe(interactive=False)
-        batchplot = gr.Plot()
-        download = gr.File(label="Download categorised CSV")
-        batchreg = gr.Dataframe(label="Customer insights register", interactive=False)
-        batchbtn.click(batch, [batchfile], [batchsummary, batchtable, batchplot, download, batchreg])
-    with gr.Tab("Customer insights"):
-        register_table = gr.Dataframe(interactive=False)
-        register_btn = gr.Button("Refresh register")
-        register_download = gr.File(label="Download register")
-        register_btn.click(register, outputs=[register_table, register_download])
-        demo.load(register, outputs=[register_table, register_download])
+    with gr.Tabs():
+        with gr.Tab("Overview",id="overview"):
+            kpi=gr.HTML()
+            with gr.Row():
+                density=gr.Plot(label="Customer activity")
+                cluster=gr.Plot(label="Customer groups")
+            with gr.Row():
+                ageheat=gr.Plot(label="Age and spending")
+                corr=gr.Plot(label="Feature relationships")
+            profile=gr.Dataframe(label="Customer group summary",interactive=False)
+            refresh=gr.Button("Refresh dashboard",variant="primary")
+            refresh.click(overview,outputs=[kpi,density,cluster,ageheat,corr,profile])
+            demo.load(overview,outputs=[kpi,density,cluster,ageheat,corr,profile])
+        with gr.Tab("Try the model",id="try-model"):
+            gr.Markdown("## Try it with a sample customer")
+            gr.Markdown("Enter a few details to see which customer group they may belong to and get a simple offer idea. You can use sample details.")
+            with gr.Row():
+                with gr.Column(scale=5):
+                    gr.Markdown("### Customer details")
+                    name=gr.Textbox(label="Customer name (optional)",placeholder="Example: Alex")
+                    age=gr.Number(label="Age",value=28,minimum=1,maximum=110,precision=0,info="Age in years.")
+                    income=gr.Number(label="Annual income (thousands)",value=60,minimum=0,info="Example: 60 means 60 thousand, using the training data's units.")
+                    spending=gr.Slider(label="Spending score",value=65,minimum=1,maximum=100,step=1,info="A score from 1 to 100. Higher means a stronger spending pattern.")
+                    cid=gr.Textbox(label="Customer ID (optional)",placeholder="Leave blank for a demo")
+                    one=gr.Button("Find customer group",variant="primary",size="lg")
+                with gr.Column(scale=5):
+                    gr.Markdown("### Your result")
+                    result=gr.HTML("<div class='result-card'><div class='result-eyebrow'>READY WHEN YOU ARE</div><h2>Your result will appear here</h2><p>Fill in the details and select <b>Find customer group</b>.</p></div>")
+                    gr.Markdown("We use age, annual income and spending score to find the closest customer group. No technical knowledge needed.")
+            regtable=gr.Dataframe(label="Recently tested customers",interactive=False,wrap=True)
+            one.click(categorise,[age,income,spending,name,cid],[result,regtable])
+        with gr.Tab("Customer analysis",id="analysis"):
+            gr.Markdown("## Explore customer patterns")
+            profile_analysis=gr.Dataframe(label="Customer group profile",interactive=False)
+            analysis_refresh=gr.Button("Load customer analysis",variant="primary")
+            analysis_refresh.click(overview,outputs=[kpi,density,cluster,ageheat,corr,profile_analysis])
+        with gr.Tab("Batch categorisation",id="batch"):
+            gr.Markdown("## Analyse a customer list")
+            gr.Markdown("Upload a CSV file to group many customers at once. Include Age, Annual Income and Spending Score.")
+            batchfile=gr.File(label="Choose customer CSV",file_types=[".csv"],type="filepath")
+            batchbtn=gr.Button("Analyse customer list",variant="primary")
+            batchsummary=gr.Textbox(label="Progress")
+            batchtable=gr.Dataframe(label="Customer results",interactive=False)
+            batchplot=gr.Plot(label="Customer group distribution")
+            download=gr.File(label="Download results")
+            batchreg=gr.Dataframe(label="Customer register",interactive=False)
+            batchbtn.click(batch,[batchfile],[batchsummary,batchtable,batchplot,download,batchreg])
+        with gr.Tab("Train model",id="train"):
+            gr.Markdown("## Update the AI model")
+            gr.Markdown("Administrator area. Upload historical customer data and enter the admin password.")
+            files=gr.File(label="Historical customer CSV files",file_count="multiple",file_types=[".csv"],type="filepath")
+            with gr.Row():
+                kmin=gr.Slider(2,4,value=2,step=1,label="Minimum number of groups")
+                kmax=gr.Slider(3,12,value=8,step=1,label="Maximum number of groups")
+            admin_password=gr.Textbox(label="Administrator password",type="password")
+            btn=gr.Button("Train / update model",variant="primary")
+            summary=gr.Textbox(label="Training result")
+            metrics=gr.Dataframe(label="Group-count evaluation",interactive=False)
+            trained_profile=gr.Dataframe(label="Customer group profile",interactive=False)
+            with gr.Row():
+                tdensity=gr.Plot(label="Customer density")
+                tcluster=gr.Plot(label="Customer groups")
+            with gr.Row():
+                theat=gr.Plot(label="Age and spending")
+                tcorr=gr.Plot(label="Feature relationships")
+            btn.click(train,[files,kmin,kmax,admin_password],[summary,metrics,trained_profile,tdensity,tcluster,kpi,theat,tcorr])
+        with gr.Tab("Customer register",id="register"):
+            gr.Markdown("## Saved customer tests")
+            register_table=gr.Dataframe(interactive=False,wrap=True)
+            register_btn=gr.Button("Refresh customer register",variant="primary")
+            register_download=gr.File(label="Download customer register")
+            register_btn.click(register,outputs=[register_table,register_download])
+            demo.load(register,outputs=[register_table,register_download])
 
 restore_persisted_data()
 
