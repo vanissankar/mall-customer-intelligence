@@ -11,7 +11,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
+from sklearn.metrics import silhouette_score, davies_bouldin_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -85,7 +85,7 @@ def persist_register():
     if REGISTER_FILE.exists():
         storage_upload(REGISTER_FILE, "data/customer_register.csv", "text/csv")
 
-def persist_model(model_version, customer_count, selected_k):
+def persist_model(model_version, customer_count, selected_k, silhouette, davies_bouldin, inertia):
     timestamp = datetime.now(timezone.utc).isoformat()
     model_remote = f"models/model-{model_version}.joblib"
     training_remote = f"datasets/training-{model_version}.csv"
@@ -96,6 +96,9 @@ def persist_model(model_version, customer_count, selected_k):
         "trained_at": timestamp,
         "customer_count": int(customer_count),
         "selected_k": int(selected_k),
+        "silhouette_score": float(silhouette),
+        "davies_bouldin_index": float(davies_bouldin),
+        "inertia": float(inertia),
         "model_path": model_remote,
         "training_path": training_remote
     }
@@ -161,7 +164,43 @@ def overview():
     if "Cluster" not in df:
         return ("<h2>Training data loaded</h2><p>Train the model to view segment analytics.</p>",) + (go.Figure(),)*4 + (pd.DataFrame(),)
     counts = df.Cluster.value_counts().sort_index()
-    kpi = f"<div style='display:flex;gap:14px;flex-wrap:wrap'><div><b>Customers</b><h2>{len(df):,}</h2></div><div><b>Segments</b><h2>{df.Cluster.nunique()}</h2></div><div><b>Avg. spend score</b><h2>{df.Spending_Score.mean():.1f}</h2></div></div>"
+    metadata = {}
+    if META_FILE.exists():
+        try:
+            metadata = json.loads(META_FILE.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            metadata = {}
+    try:
+        scaled = StandardScaler().fit_transform(df[FEATURES])
+        labels = df["Cluster"].to_numpy()
+        silhouette = metadata.get("silhouette_score")
+        if silhouette is None and df.Cluster.nunique() > 1:
+            silhouette = float(silhouette_score(scaled, labels))
+        db_index = metadata.get("davies_bouldin_index")
+        if db_index is None and df.Cluster.nunique() > 1:
+            db_index = float(davies_bouldin_score(scaled, labels))
+        inertia = metadata.get("inertia")
+        if inertia is None:
+            inertia = float("nan")
+    except Exception as exc:
+        print(f"Model metric calculation warning: {exc}")
+        silhouette, db_index, inertia = None, None, None
+    def metric(value, digits=3):
+        return f"{float(value):.{digits}f}" if value is not None and np.isfinite(float(value)) else "N/A"
+    trained_at = metadata.get("trained_at", "Not recorded")
+    version = metadata.get("version", "Local / legacy model")
+    kpi = f"""
+    <div style='display:flex;gap:14px;flex-wrap:wrap'>
+      <div><b>Customers</b><h2>{len(df):,}</h2></div>
+      <div><b>Segments</b><h2>{df.Cluster.nunique()}</h2></div>
+      <div><b>Avg. spend score</b><h2>{df.Spending_Score.mean():.1f}</h2></div>
+      <div><b>Silhouette score</b><h2>{metric(silhouette)}</h2><small>Higher is better</small></div>
+      <div><b>Davies-Bouldin</b><h2>{metric(db_index)}</h2><small>Lower is better</small></div>
+      <div><b>Inertia</b><h2>{metric(inertia, 1)}</h2><small>Within-cluster SSE</small></div>
+    </div>
+    <p style='opacity:.7;font-size:12px'>Model version: {version} · Trained: {trained_at} · K={df.Cluster.nunique()}</p>
+    <p style='opacity:.7;font-size:12px'>These are clustering quality metrics, not supervised prediction accuracy.</p>
+    """
     density = px.density_heatmap(df, x="Annual_Income_k", y="Spending_Score", nbinsx=18, nbinsy=18, title="Customer density")
     scatter = px.scatter(df, x="Annual_Income_k", y="Spending_Score", color=df.Cluster.astype(str), hover_data=["Age"], title="Customer clusters")
     age_heat = px.density_heatmap(df, x="Age", y="Spending_Score", nbinsx=16, nbinsy=16, title="Age × spending score")
@@ -210,7 +249,8 @@ def train(files, kmin, kmax, admin_password):
     temp_model = DATA_DIR / "model.tmp.joblib"
     joblib.dump({"model": best[1], "income_mean": means[0], "spending_mean": means[1]}, temp_model)
     temp_model.replace(MODEL_FILE)
-    persist_model(model_version, len(df), df.Cluster.nunique())
+    db_index = davies_bouldin_score(StandardScaler().fit_transform(df[FEATURES]), best[2])
+    persist_model(model_version, len(df), df.Cluster.nunique(), best[0], db_index, best[1].named_steps["kmeans"].inertia_)
     kpi, den, sc, ah, co, profile = overview()
     return f"Training complete. {len(df)} customers, {df.Cluster.nunique()} segments, selected K={df.Cluster.nunique()}, silhouette={best[0]:.3f}.", pd.DataFrame(results), profile, den, sc, kpi, ah, co
 
