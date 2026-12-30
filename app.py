@@ -437,23 +437,21 @@ FAVICON_HEAD = """
 with gr.Blocks(title="Mall Customer Intelligence | Customer insights", head=FAVICON_HEAD, css=APP_CSS,
 theme=gr.themes.Soft(primary_hue="violet",secondary_hue="slate")) as demo:
     gr.HTML(BRAND_HEAD)
-    # Floating call-to-action stays visible while browsing the dashboard.
+    # Floating Gradio button uses a supported client-side click handler to switch tabs.
     gr.HTML("""
     <style>
-      .mci-float-try{position:fixed;right:28px;top:22px;transform:none;z-index:9999}
-      .mci-float-try button{position:relative;isolation:isolate;border:0;border-radius:999px;padding:14px 19px;background:linear-gradient(135deg,#9b7bea,#7658c9);color:#fff;font-weight:750;font-size:14px;letter-spacing:.01em;box-shadow:0 9px 26px rgba(112,82,190,.28);cursor:pointer;animation:mci-float 3s ease-in-out infinite}
-      .mci-float-try button:before,.mci-float-try button:after{content:"";position:absolute;inset:-8px;border:1.5px solid rgba(167,139,250,.65);border-radius:999px;z-index:-1;animation:mci-ripple 2.4s ease-out infinite}
-      .mci-float-try button:after{animation-delay:1.2s}
-      .mci-float-try button:hover{filter:brightness(1.08);transform:scale(1.04)}
+      #mci-floating-try{position:fixed!important;right:28px!important;top:22px!important;z-index:9999!important;width:auto!important;min-width:0!important}
+      #mci-floating-try button{position:relative;isolation:isolate;border:0!important;border-radius:999px!important;padding:14px 19px!important;background:linear-gradient(135deg,#9b7bea,#7658c9)!important;color:#fff!important;font-weight:750!important;font-size:14px!important;box-shadow:0 9px 26px rgba(112,82,190,.28)!important;cursor:pointer;animation:mci-float 3s ease-in-out infinite}
+      #mci-floating-try button:before,#mci-floating-try button:after{content:"";position:absolute;inset:-8px;border:1.5px solid rgba(167,139,250,.65);border-radius:999px;z-index:-1;animation:mci-ripple 2.4s ease-out infinite}
+      #mci-floating-try button:after{animation-delay:1.2s}
       @keyframes mci-ripple{0%{transform:scale(.88);opacity:.8}100%{transform:scale(1.48);opacity:0}}
       @keyframes mci-float{0%,100%{translate:0 0}50%{translate:0 -5px}}
-      @media(max-width:760px){.mci-float-try{right:12px;top:auto;bottom:18px;transform:none}.mci-float-try button{padding:12px 15px;font-size:12px}}
-      @media(prefers-reduced-motion:reduce){.mci-float-try button,.mci-float-try button:before,.mci-float-try button:after{animation:none}}
+      @media(max-width:760px){#mci-floating-try{right:12px!important;top:auto!important;bottom:18px!important}#mci-floating-try button{padding:12px 15px!important;font-size:12px!important}}
+      @media(prefers-reduced-motion:reduce){#mci-floating-try button,#mci-floating-try button:before,#mci-floating-try button:after{animation:none}}
     </style>
-    <div class="mci-float-try">
-      <button type="button" aria-label="Try the customer segmentation model" onclick="const b=[...document.querySelectorAll('.tab-nav button')].find(x=>x.textContent.trim().toLowerCase()==='try the model');if(b)b.click();">✦ Try the model</button>
-    </div>
     """)
+    floating_try=gr.Button("✦ Try the model",elem_id="mci-floating-try")
+    floating_try.click(fn=None,js="() => { const tab=[...document.querySelectorAll('.tab-nav button')].find(x=>x.textContent.trim().toLowerCase()==='try the model'); if(tab) tab.click(); }")
     with gr.Tabs():
         with gr.Tab("Overview",id="overview"):
             kpi=gr.HTML()
@@ -473,11 +471,11 @@ theme=gr.themes.Soft(primary_hue="violet",secondary_hue="slate")) as demo:
             with gr.Row():
                 with gr.Column(scale=5):
                     gr.Markdown("### Customer details")
-                    gr.Markdown("Just three quick details. No name or ID needed.")
+                    gr.Markdown("Enter the customer's name and three simple details.")
+                    name=gr.Textbox(label="Customer name",placeholder="Enter customer name")
                     age=gr.Number(label="Age",value=28,minimum=1,maximum=110,precision=0,info="Customer age in years.")
-                    income=gr.Number(label="Annual income",value=60,minimum=0,info="Enter the income in thousands, matching your training data.")
-                    spending=gr.Slider(label="Spending score",value=65,minimum=1,maximum=100,step=1,info="Choose a score from 1 to 100.")
-                    name=gr.State("")
+                    income=gr.Number(label="Annual income",value=60,minimum=0,info="Enter income in thousands, matching your training data.")
+                    spending=gr.Number(label="Spending score",value=65,minimum=1,maximum=100,precision=0,info="Enter a score from 1 to 100. No slider needed.")
                     cid=gr.State("")
                     one=gr.Button("Find customer group",variant="primary",size="lg")
                 with gr.Column(scale=5):
