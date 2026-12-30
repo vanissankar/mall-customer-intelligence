@@ -199,7 +199,7 @@ def overview():
       .mci-stat-hint{{font-size:11px;color:#aaa4c6;margin-top:8px}}
       .mci-model-meta{{padding:12px 15px;border-radius:12px;background:rgba(139,92,246,.09);border:1px solid rgba(196,181,253,.12);font-size:12px;color:#c9c4dc;margin:8px 0}}
       @media(max-width:1050px){{.mci-overview-grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
-      @media(max-width:650px){{.mci-overview-grid{{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}.mci-stat{{padding:14px;border-radius:15px}}.mci-stat-value{{font-size:24px}}}}
+      @media(max-width:650px){{.mci-overview-grid{{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}.mci-stat{{padding:14px;border-radius:15px;background:linear-gradient(145deg,#fff,#f4efff);border-color:#e7def5;box-shadow:0 7px 18px rgba(76,55,110,.07)}}.mci-stat-label{{color:#6d6280}}.mci-stat-value{{font-size:24px;color:#302448}}.mci-stat-hint{{color:#81758f}}.mci-model-meta{{background:#f0eaff;color:#594a78;border-color:#e4d8f6}}}}
     </style>
     <div class="mci-overview-grid">
       <div class="mci-stat"><div class="mci-stat-label">Total customers</div><div class="mci-stat-value">{len(df):,}</div><div class="mci-stat-hint">Records in training data</div></div>
