@@ -257,6 +257,27 @@ def register():
 
 with gr.Blocks(theme=gr.themes.Soft(primary_hue="violet", secondary_hue="slate")) as demo:
     gr.Markdown("# Mall Customer Intelligence\n### Customer segmentation and offer recommendations")
+    with gr.Tab("Try the model", id="try-model"):
+        gr.HTML("""
+        <div style="position:sticky;top:8px;z-index:20;margin:4px 0 16px;padding:14px 18px;
+                    border:1px solid #8b5cf6;border-left:5px solid #8b5cf6;border-radius:12px;
+                    background:linear-gradient(110deg,rgba(139,92,246,.16),rgba(59,130,246,.08));
+                    box-shadow:0 8px 24px rgba(15,23,42,.10)">
+          <div style="font-size:12px;font-weight:800;letter-spacing:.08em;color:#8b5cf6">QUICK MODEL TRIAL</div>
+          <div style="font-size:17px;font-weight:700;margin-top:3px">New here? Try the model!</div>
+          <div style="font-size:13px;opacity:.82;margin-top:3px">Enter sample customer details below and see which segment the AI assigns.</div>
+        </div>
+        """)
+        with gr.Row():
+            age = gr.Number(label="Age", value=30, minimum=1)
+            income = gr.Number(label="Annual income (k$)", value=60, minimum=0)
+            spending = gr.Number(label="Spending score", value=50, minimum=1, maximum=100)
+        name = gr.Textbox(label="Customer name (optional)")
+        cid = gr.Textbox(label="Customer ID (optional)")
+        one = gr.Button("Categorise", variant="primary")
+        result = gr.Textbox(label="Result", lines=3)
+        regtable = gr.Dataframe(label="Customer insights register", interactive=False)
+        one.click(categorise, [age, income, spending, name, cid], [result, regtable])
     with gr.Tab("Overview"):
         kpi = gr.HTML()
         with gr.Row():
@@ -286,17 +307,6 @@ with gr.Blocks(theme=gr.themes.Soft(primary_hue="violet", secondary_hue="slate")
             theat = gr.Plot(label="Age heatmap")
             tcorr = gr.Plot(label="Feature correlation")
         btn.click(train, [files, kmin, kmax, admin_password], [summary, metrics, trained_profile, tdensity, tcluster, kpi, theat, tcorr])
-    with gr.Tab("Categorise customer"):
-        with gr.Row():
-            age = gr.Number(label="Age", value=30, minimum=1)
-            income = gr.Number(label="Annual income (k$)", value=60, minimum=0)
-            spending = gr.Number(label="Spending score", value=50, minimum=1, maximum=100)
-        name = gr.Textbox(label="Customer name (optional)")
-        cid = gr.Textbox(label="Customer ID (optional)")
-        one = gr.Button("Categorise", variant="primary")
-        result = gr.Textbox(label="Result", lines=3)
-        regtable = gr.Dataframe(label="Customer insights register", interactive=False)
-        one.click(categorise, [age, income, spending, name, cid], [result, regtable])
     with gr.Tab("Categorise CSV"):
         batchfile = gr.File(label="New customers CSV", file_types=[".csv"], type="filepath")
         batchbtn = gr.Button("Categorise batch", variant="primary")
