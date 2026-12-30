@@ -1,4 +1,7 @@
 import os
+import json
+import threading
+from datetime import datetime, timezone
 from pathlib import Path
 import uuid
 
@@ -17,6 +20,90 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 MODEL_FILE = DATA_DIR / "model.joblib"
 TRAINING_FILE = DATA_DIR / "training.csv"
 REGISTER_FILE = DATA_DIR / "customer_register.csv"
+META_FILE = DATA_DIR / "model_metadata.json"
+STORAGE_BUCKET = os.getenv("SUPABASE_BUCKET", "mall-customer-intelligence")
+_STORAGE_LOCK = threading.RLock()
+_SUPABASE = None
+
+def get_supabase():
+    global _SUPABASE
+    url = os.getenv("SUPABASE_URL")
+    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    if not url or not key:
+        return None
+    if _SUPABASE is None:
+        from supabase import create_client
+        _SUPABASE = create_client(url, key)
+    return _SUPABASE
+
+def storage_download(remote_path, local_path):
+    client = get_supabase()
+    if not client:
+        return False
+    try:
+        payload = client.storage.from_(STORAGE_BUCKET).download(remote_path)
+        Path(local_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(local_path).write_bytes(payload)
+        return True
+    except Exception as exc:
+        if "not found" not in str(exc).lower() and "nosuchkey" not in str(exc).lower():
+            print(f"Supabase restore warning for {remote_path}: {exc}")
+        return False
+
+def storage_upload(local_path, remote_path, content_type="application/octet-stream"):
+    client = get_supabase()
+    if not client:
+        return False
+    with open(local_path, "rb") as stream:
+        client.storage.from_(STORAGE_BUCKET).upload(
+            remote_path, stream.read(),
+            file_options={"content-type": content_type, "upsert": "true"}
+        )
+    return True
+
+def restore_persisted_data():
+    client = get_supabase()
+    if not client:
+        print("Supabase persistence is not configured; using local storage.")
+        return
+    try:
+        raw = client.storage.from_(STORAGE_BUCKET).download("model/metadata.json")
+        metadata = json.loads(raw.decode("utf-8"))
+        model_path = metadata.get("model_path")
+        training_path = metadata.get("training_path")
+        if model_path:
+            storage_download(model_path, MODEL_FILE)
+        if training_path:
+            storage_download(training_path, TRAINING_FILE)
+        storage_download("data/customer_register.csv", REGISTER_FILE)
+        META_FILE.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+        print(f"Restored model version {metadata.get('version', 'unknown')} from Supabase.")
+    except Exception as exc:
+        print(f"No persisted model found or restore failed: {exc}")
+
+def persist_register():
+    if REGISTER_FILE.exists():
+        storage_upload(REGISTER_FILE, "data/customer_register.csv", "text/csv")
+
+def persist_model(model_version, customer_count, selected_k):
+    timestamp = datetime.now(timezone.utc).isoformat()
+    model_remote = f"models/model-{model_version}.joblib"
+    training_remote = f"datasets/training-{model_version}.csv"
+    storage_upload(MODEL_FILE, model_remote)
+    storage_upload(TRAINING_FILE, training_remote, "text/csv")
+    metadata = {
+        "version": model_version,
+        "trained_at": timestamp,
+        "customer_count": int(customer_count),
+        "selected_k": int(selected_k),
+        "model_path": model_remote,
+        "training_path": training_remote
+    }
+    temp_meta = DATA_DIR / "metadata.tmp.json"
+    temp_meta.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    storage_upload(temp_meta, "model/metadata.json", "application/json")
+    META_FILE.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+
 FEATURES = ["Age", "Annual_Income_k", "Spending_Score"]
 ALIASES = {"Annual Income (k$)": "Annual_Income_k", "Annual Income": "Annual_Income_k",
            "Spending Score (1-100)": "Spending_Score", "Spending Score": "Spending_Score",
@@ -62,7 +149,9 @@ def get_register():
     return pd.DataFrame(columns=["CustomerID", "Name", *FEATURES, "Cluster", "Segment", "Suggested_Offer"])
 
 def save_register(df):
-    df.to_csv(REGISTER_FILE, index=False)
+    with _STORAGE_LOCK:
+        df.to_csv(REGISTER_FILE, index=False)
+        persist_register()
 
 def overview():
     if not TRAINING_FILE.exists():
@@ -84,7 +173,12 @@ def overview():
     profile.insert(1, "Customers", df.groupby("Cluster").size().values)
     return kpi, density, scatter, age_heat, correlation, profile
 
-def train(files, kmin, kmax):
+def train(files, kmin, kmax, admin_password):
+    expected_password = os.getenv("ADMIN_PASSWORD")
+    if not expected_password:
+        raise gr.Error("Model training is locked. Configure ADMIN_PASSWORD in Render first.")
+    if not admin_password or not __import__("hmac").compare_digest(str(admin_password), expected_password):
+        raise gr.Error("Incorrect administrator password.")
     if not files:
         raise gr.Error("Upload at least one historical CSV.")
     raw = pd.concat([load_csv(f) for f in files], ignore_index=True, sort=False)
@@ -112,7 +206,11 @@ def train(files, kmin, kmax):
     df["Segment"], df["Suggested_Offer"] = names, offers
     df.to_csv(TRAINING_FILE, index=False)
     import joblib
-    joblib.dump({"model": best[1], "income_mean": means[0], "spending_mean": means[1]}, MODEL_FILE)
+    model_version = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
+    temp_model = DATA_DIR / "model.tmp.joblib"
+    joblib.dump({"model": best[1], "income_mean": means[0], "spending_mean": means[1]}, temp_model)
+    temp_model.replace(MODEL_FILE)
+    persist_model(model_version, len(df), df.Cluster.nunique())
     kpi, den, sc, ah, co, profile = overview()
     return f"Training complete. {len(df)} customers, {df.Cluster.nunique()} segments, selected K={df.Cluster.nunique()}, silhouette={best[0]:.3f}.", pd.DataFrame(results), profile, den, sc, kpi, ah, co
 
@@ -176,6 +274,7 @@ with gr.Blocks(theme=gr.themes.Soft(primary_hue="violet", secondary_hue="slate")
         with gr.Row():
             kmin = gr.Slider(2, 4, value=2, step=1, label="Minimum K")
             kmax = gr.Slider(3, 12, value=8, step=1, label="Maximum K")
+        admin_password = gr.Textbox(label="Administrator password", type="password")
         btn = gr.Button("Train / update model", variant="primary")
         summary = gr.Textbox(label="Training result")
         metrics = gr.Dataframe(label="K evaluation", interactive=False)
@@ -186,7 +285,7 @@ with gr.Blocks(theme=gr.themes.Soft(primary_hue="violet", secondary_hue="slate")
         with gr.Row():
             theat = gr.Plot(label="Age heatmap")
             tcorr = gr.Plot(label="Feature correlation")
-        btn.click(train, [files, kmin, kmax], [summary, metrics, trained_profile, tdensity, tcluster, kpi, theat, tcorr])
+        btn.click(train, [files, kmin, kmax, admin_password], [summary, metrics, trained_profile, tdensity, tcluster, kpi, theat, tcorr])
     with gr.Tab("Categorise customer"):
         with gr.Row():
             age = gr.Number(label="Age", value=30, minimum=1)
@@ -213,6 +312,8 @@ with gr.Blocks(theme=gr.themes.Soft(primary_hue="violet", secondary_hue="slate")
         register_download = gr.File(label="Download register")
         register_btn.click(register, outputs=[register_table, register_download])
         demo.load(register, outputs=[register_table, register_download])
+
+restore_persisted_data()
 
 if __name__ == "__main__":
     demo.launch(server_name="0.0.0.0", server_port=int(os.getenv("PORT", "7860")), share=False, show_error=True)
