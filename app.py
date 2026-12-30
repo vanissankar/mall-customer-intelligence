@@ -317,18 +317,50 @@ FAVICON_HEAD = """
 """
 
 APP_CSS = """
-.gradio-container{max-width:1450px!important;background:#090b1b!important;color:#f8fafc!important}
-body{background:#090b1b!important}footer{display:none!important}
-.tab-nav{gap:8px!important;border:0!important;padding:8px 0 16px!important}
-.tab-nav button{border:1px solid #292747!important;border-radius:12px!important;background:#14172d!important;color:#e2e8f0!important;padding:12px 18px!important}
-.tab-nav button.selected{background:linear-gradient(110deg,#713ce8,#4930ad)!important;color:white!important;border-color:#a78bfa!important}
-.mci-hero{display:flex;align-items:center;gap:18px;padding:22px;border:1px solid #30265d;border-radius:20px;background:linear-gradient(110deg,#10142c,#21164a 60%,#10243b);margin-bottom:14px;color:white}
-.mci-logo{width:72px;height:72px;flex-shrink:0}.mci-title{font-size:clamp(25px,3vw,38px);font-weight:850;line-height:1.08}.mci-title span{color:#c4b5fd}
-.mci-sub{margin-top:8px;color:#cbd5e1;font-size:14px}
-.result-card{padding:20px;border:1px solid #8b5cf6;border-radius:16px;background:linear-gradient(135deg,rgba(91,48,190,.25),#111832)}
-.result-card h2{margin:8px 0;color:#d8c8ff}.result-eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:#a78bfa}
-.offer-box{margin-top:14px;padding:13px;border-radius:12px;background:rgba(139,92,246,.14);line-height:1.65}
-@media(max-width:700px){.mci-hero{padding:14px;gap:10px}.mci-logo{width:52px;height:52px}}
+:root{color-scheme:dark}
+html,body{min-height:100%;background:#090b19!important}
+body{background-image:radial-gradient(ellipse at 12% 8%,rgba(119,72,205,.22),transparent 34%),radial-gradient(ellipse at 88% 18%,rgba(42,111,151,.16),transparent 32%),linear-gradient(145deg,#090b19,#111329 58%,#0b1322)!important;background-attachment:fixed!important}
+.gradio-container{width:100%!important;max-width:none!important;margin:0!important;padding:24px clamp(16px,3vw,48px) 48px!important;background:transparent!important;color:#f8fafc!important}
+footer{display:none!important}
+.tabs,.tabitem{background:transparent!important}
+.tab-nav{display:flex!important;flex-wrap:wrap!important;gap:9px!important;border:0!important;padding:12px 0 20px!important}
+.tab-nav button{border:1px solid rgba(196,181,253,.18)!important;border-radius:999px!important;background:rgba(24,27,52,.78)!important;color:#e6e2f4!important;padding:12px 19px!important;transition:all .2s ease!important}
+.tab-nav button:hover{border-color:#a78bfa!important;transform:translateY(-1px)}
+.tab-nav button.selected{background:linear-gradient(110deg,#7845dc,#4f46a5)!important;color:white!important;border-color:#b6a0ff!important;box-shadow:0 8px 22px rgba(109,70,220,.25)!important}
+.mci-hero{display:flex;align-items:center;gap:20px;padding:26px clamp(18px,3vw,34px);border:1px solid rgba(196,181,253,.25);border-radius:24px;background:linear-gradient(115deg,rgba(28,25,58,.96),rgba(35,30,74,.94) 55%,rgba(19,48,65,.92));box-shadow:0 18px 50px rgba(0,0,0,.22);margin-bottom:18px;color:white;position:relative;overflow:hidden}
+.mci-hero:after{content:"";position:absolute;width:320px;height:320px;right:-90px;top:-180px;border-radius:50%;background:radial-gradient(circle,rgba(167,139,250,.22),transparent 68%);pointer-events:none}
+.mci-logo{width:76px;height:76px;flex-shrink:0;position:relative;z-index:1}.mci-title{font-size:clamp(26px,3vw,42px);font-weight:850;line-height:1.08;letter-spacing:-.035em;position:relative;z-index:1}.mci-title span{color:#d3c1ff}
+.mci-sub{margin-top:9px;color:#d9d6ed;font-size:14px;position:relative;z-index:1}
+.block,.form,.gr-box,.gr-panel,.gr-group{border-color:rgba(196,181,253,.13)!important}
+.gradio-container .wrap,.gradio-container .panel{border-radius:18px!important}
+.gradio-container input,.gradio-container textarea,.gradio-container select{border-radius:12px!important}
+.gradio-container button.primary{background:linear-gradient(110deg,#8250e8,#5b4bc2)!important;border:0!important;box-shadow:0 8px 22px rgba(112,74,210,.2)!important}
+.result-card{padding:22px;border:1px solid rgba(167,139,250,.55);border-radius:20px;background:linear-gradient(135deg,rgba(91,48,190,.24),rgba(23,28,55,.95));box-shadow:0 12px 28px rgba(0,0,0,.12)}
+.result-card h2{margin:9px 0;color:#e0d4ff}.result-eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:#c4b5fd}
+.offer-box{margin-top:15px;padding:15px;border-radius:14px;background:rgba(139,92,246,.15);line-height:1.7;border:1px solid rgba(196,181,253,.15)}
+/* Charts sit inside soft, rounded surfaces instead of harsh white rectangles. */
+.gradio-container .plot-container,.gradio-container .plotly{border-radius:16px!important;overflow:hidden!important}
+.gradio-container .prose h2,.gradio-container .prose h3{letter-spacing:-.02em}
+@media(min-width:1100px){.gradio-container{padding-left:clamp(28px,4vw,64px)!important;padding-right:clamp(28px,4vw,64px)!important}}
+/* Mobile uses a warm, bright palette for easier reading outdoors and on small screens. */
+@media(max-width:760px){
+ :root{color-scheme:light}
+ html,body{background:#f7f4fb!important}
+ body{background-image:radial-gradient(ellipse at 10% 0%,rgba(196,181,253,.32),transparent 38%),radial-gradient(ellipse at 95% 18%,rgba(186,230,253,.3),transparent 35%),linear-gradient(160deg,#fbf8ff,#f4f7fb 65%,#fff8f0)!important;background-attachment:fixed!important}
+ .gradio-container{padding:12px 12px 30px!important;color:#24213a!important}
+ .mci-hero{padding:17px 15px;gap:12px;border-radius:19px;background:linear-gradient(120deg,#fff 0%,#f1eaff 58%,#eaf6fb 100%);border-color:#e5dcf7;box-shadow:0 8px 25px rgba(75,55,115,.09);color:#28213e}
+ .mci-logo{width:54px;height:54px}.mci-title{font-size:clamp(21px,6vw,29px);color:#29213f}.mci-title span{color:#7650c8}.mci-sub{font-size:12px;color:#625a78}
+ .tab-nav{flex-wrap:nowrap!important;overflow-x:auto!important;padding:8px 0 14px!important;scrollbar-width:none}
+ .tab-nav::-webkit-scrollbar{display:none}
+ .tab-nav button{white-space:nowrap!important;padding:10px 14px!important;background:#fff!important;color:#514765!important;border-color:#e8e1f2!important;box-shadow:0 3px 10px rgba(70,50,100,.05)!important}
+ .tab-nav button.selected{background:linear-gradient(110deg,#8055d8,#6956c7)!important;color:#fff!important}
+ .block,.form,.gr-box,.gr-panel,.gr-group{background:rgba(255,255,255,.88)!important;border-color:#e9e2f2!important;color:#302a42!important;box-shadow:0 5px 18px rgba(64,45,95,.05)!important}
+ .gradio-container label,.gradio-container .prose,.gradio-container p,.gradio-container h1,.gradio-container h2,.gradio-container h3{color:#302a42!important}
+ .gradio-container input,.gradio-container textarea,.gradio-container select{background:#fff!important;color:#302a42!important;border-color:#ddd4eb!important}
+ .result-card{background:linear-gradient(135deg,#f4edff,#fff)!important;border-color:#d9c9f5!important;color:#302a42!important;box-shadow:0 8px 22px rgba(90,65,130,.08)}
+ .result-card h2{color:#6545aa!important}.result-eyebrow{color:#8059c7!important}.offer-box{background:#eee6fb!important;border-color:#e0d3f4!important;color:#43345f!important}
+ .gradio-container button.primary{color:#fff!important}
+}
 """
 BRAND_HEAD = """
 <div class="mci-hero">
